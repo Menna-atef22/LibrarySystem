@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using LibrarySystem.Data;
 using LibrarySystem.Extensions;
+using LibrarySystem.Middlewares;
 
 namespace LibrarySystem
 {
@@ -35,6 +36,14 @@ namespace LibrarySystem
                     logger.LogError(ex, "An error occurred while migrating / seeding the database.");
                 }
             }
+            #endregion
+
+            #region Session 04 - Middlewares
+            // Order matters: the first middleware wraps all the others
+            app.UseMiddleware<ExceptionHandlingMiddleware>();   // catches everything below it
+            app.UseMiddleware<RequestTimingMiddleware>();
+            app.UseMiddleware<RequestIdHeaderMiddleware>();
+            app.UseMiddleware<RateLimitingMiddleware>();
             #endregion
 
             // Configure the HTTP request pipeline.

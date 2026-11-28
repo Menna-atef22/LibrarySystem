@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using LibrarySystem.Data;
+using LibrarySystem.Data.Interceptors;
 using LibrarySystem.Helper;
+using LibrarySystem.Middlewares;
 using LibrarySystem.Repositories;
 using LibrarySystem.Services;
 
@@ -15,7 +17,8 @@ namespace LibrarySystem.Extensions
             services.AddSwaggerGen();
 
             services.AddDbContext<ApplicationDbContext>(options =>
-                options.UseSqlServer(configuration.GetConnectionString("DefaultSqlConnection")));
+                options.UseSqlServer(configuration.GetConnectionString("DefaultSqlConnection"))
+                       .AddInterceptors(new SoftDeleteInterceptor(), new CreatedAtInterceptor(), new ModifiedAtInterceptor()));
 
             services.AddAutoMapper(cfg =>
             {
@@ -29,6 +32,11 @@ namespace LibrarySystem.Extensions
             services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
 
             services.AddScoped<IAuthorService, AuthorService>();
+            #endregion
+
+            #region Session 04 - Middlewares
+            // IMiddleware implementations are resolved from DI
+            services.AddTransient<RequestIdHeaderMiddleware>();
             #endregion
 
             return services;
