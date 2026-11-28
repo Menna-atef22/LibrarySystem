@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using LibrarySystem.Data;
 using LibrarySystem.Helper;
+using LibrarySystem.Repositories;
+using LibrarySystem.Services;
 
 namespace LibrarySystem.Extensions
 {
@@ -18,7 +20,16 @@ namespace LibrarySystem.Extensions
             services.AddAutoMapper(cfg =>
             {
                 cfg.AddProfile<BookProfile>();
+                cfg.AddProfile<AuthorProfile>();
             });
+
+            #region Session 03 - Repository / Service patterns
+            services.AddScoped<IAuthorRepository, AuthorRepository>();
+
+            services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
+
+            services.AddScoped<IAuthorService, AuthorService>();
+            #endregion
 
             return services;
         }
