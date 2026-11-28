@@ -1,0 +1,6 @@
+@LibrarySystem_HostAddress = http://localhost:5130
+
+GET {{LibrarySystem_HostAddress}}/api/books/get-all-books
+Accept: application/json
+
+###
