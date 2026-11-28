@@ -1,14 +1,19 @@
 using AutoMapper;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using LibrarySystem.Data;
 using LibrarySystem.Dtos.BookDtos;
 using LibrarySystem.Entities;
+using LibrarySystem.Filters;
 
 namespace LibrarySystem.Controllers
 {
     [Route("api/[controller]")] // GET: https://localhost:7113/api/books/get-all-books
     [ApiController]
+    [ServiceFilter(typeof(ActionTimingFilter))]
+    [ServiceFilter(typeof(ExceptionHandlingFilter))]
+    [Authorize]
     public class BooksController : ControllerBase
     {
         private readonly ApplicationDbContext _dbContext;

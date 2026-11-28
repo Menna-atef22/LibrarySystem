@@ -1,6 +1,13 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
+using System.Text;
 using LibrarySystem.Data;
 using LibrarySystem.Data.Interceptors;
+using LibrarySystem.Entities;
+using LibrarySystem.Filters;
 using LibrarySystem.Helper;
 using LibrarySystem.Middlewares;
 using LibrarySystem.Repositories;
@@ -10,11 +17,30 @@ namespace LibrarySystem.Extensions
 {
     public static class ApplicationServiceExtension
     {
+        public const string CorsPolicyName = "ConfigurationOrigins";
+
         public static IServiceCollection AddServices(this IServiceCollection services, IConfiguration configuration)
         {
             services.AddOpenApi();
             services.AddEndpointsApiExplorer();
-            services.AddSwaggerGen();
+            services.AddSwaggerGen(options =>
+            {
+                // Lets you paste the JWT in Swagger UI ("Authorize" button)
+                options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+                {
+                    Name = "Authorization",
+                    Type = SecuritySchemeType.Http,
+                    Scheme = JwtBearerDefaults.AuthenticationScheme,
+                    BearerFormat = "JWT",
+                    In = ParameterLocation.Header,
+                    Description = "Enter your JWT token. Swagger will add the Bearer prefix."
+                });
+
+                options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+                {
+                    [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+                });
+            });
 
             services.AddDbContext<ApplicationDbContext>(options =>
                 options.UseSqlServer(configuration.GetConnectionString("DefaultSqlConnection"))
@@ -37,6 +63,56 @@ namespace LibrarySystem.Extensions
             #region Session 04 - Middlewares
             // IMiddleware implementations are resolved from DI
             services.AddTransient<RequestIdHeaderMiddleware>();
+            #endregion
+
+            #region Session 05 - Filters
+            services.AddScoped<ActionExecutionLoggingFilter>();
+            services.AddScoped<ActionTimingFilter>();
+            services.AddScoped<ExceptionHandlingFilter>();
+            #endregion
+
+            #region Session 06 - Authentication & Authorization (Identity + JWT)
+            services.AddDbContext<AuthenticationDbContext>(options =>
+                options.UseSqlServer(configuration.GetConnectionString("AuthenticationConnection")));
+
+            services.AddIdentity<ApplicationUser, IdentityRole>()
+                    .AddEntityFrameworkStores<AuthenticationDbContext>()
+                    .AddDefaultTokenProviders();
+
+            services.AddAuthentication(options =>
+            {
+                options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+                options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+            })
+            .AddJwtBearer(options =>
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidateAudience = true,
+                    ValidateLifetime = true,
+                    ValidateIssuerSigningKey = true,
+
+                    ValidIssuer = configuration["Jwt:Issuer"],
+                    ValidAudience = configuration["Jwt:Audience"],
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(configuration["Jwt:Key"]!))
+                });
+
+            services.AddScoped<IJwtService, JwtService>();
+            #endregion
+
+            #region Session 06 - CORS
+            var corsOrigins = configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
+
+            services.AddCors(options =>
+                options.AddPolicy(CorsPolicyName, policy =>
+                {
+                    if (corsOrigins.Length > 0)
+                        policy.WithOrigins(corsOrigins);   // only the configured origins
+                    else
+                        policy.AllowAnyOrigin();           // nothing configured -> open (development)
+
+                    policy.AllowAnyMethod().AllowAnyHeader();
+                }));
             #endregion
 
             return services;

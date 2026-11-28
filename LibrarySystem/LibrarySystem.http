@@ -1,6 +1,22 @@
 @LibrarySystem_HostAddress = http://localhost:5130
+@Token = paste-the-token-returned-by-login-here
 
+### 1) Register
+POST {{LibrarySystem_HostAddress}}/api/account/register
+Content-Type: application/json
+
+{ "email": "user@library.com", "password": "P@ssw0rd123" }
+
+### 2) Login -> copy the token from the response
+POST {{LibrarySystem_HostAddress}}/api/account/login
+Content-Type: application/json
+
+{ "email": "user@library.com", "password": "P@ssw0rd123" }
+
+### 3) Authors (paginated)
+GET {{LibrarySystem_HostAddress}}/api/authors?pageNumber=1&pageSize=10
+Authorization: Bearer {{Token}}
+
+### 4) Books
 GET {{LibrarySystem_HostAddress}}/api/books/get-all-books
-Accept: application/json
-
-###
+Authorization: Bearer {{Token}}

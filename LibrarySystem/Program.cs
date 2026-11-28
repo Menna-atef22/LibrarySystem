@@ -30,6 +30,10 @@ namespace LibrarySystem
                     var dbContext = services.GetRequiredService<ApplicationDbContext>();
                     await dbContext.Database.MigrateAsync();
                     await LibraryContextSeeding.SeedAsync(dbContext);
+
+                    // Identity database (users / roles)
+                    var authDbContext = services.GetRequiredService<AuthenticationDbContext>();
+                    await authDbContext.Database.MigrateAsync();
                 }
                 catch (Exception ex)
                 {
@@ -52,6 +56,9 @@ namespace LibrarySystem
 
             app.UseHttpsRedirection();
 
+            app.UseCors(ApplicationServiceExtension.CorsPolicyName);
+
+            app.UseAuthentication();
             app.UseAuthorization();
 
             app.MapControllers();

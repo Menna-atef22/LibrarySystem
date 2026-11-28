@@ -1,11 +1,15 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using LibrarySystem.Dtos.AuthorDtos;
+using LibrarySystem.Filters;
 using LibrarySystem.Services;
 
 namespace LibrarySystem.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [ServiceFilter(typeof(ActionExecutionLoggingFilter))]
+    [Authorize]
     public class AuthorsController(IAuthorService service) : ControllerBase
     {
         // GET: api/authors?pageNumber=1&pageSize=10&searchTerm=orwell
