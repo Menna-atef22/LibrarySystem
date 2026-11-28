@@ -1,3 +1,4 @@
+using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using LibrarySystem.Data;
@@ -11,10 +12,12 @@ namespace LibrarySystem.Controllers
     public class BooksController : ControllerBase
     {
         private readonly ApplicationDbContext _dbContext;
+        private readonly IMapper _mapper;
 
-        public BooksController(ApplicationDbContext dbContext)
+        public BooksController(ApplicationDbContext dbContext, IMapper mapper)
         {
             _dbContext = dbContext;
+            _mapper = mapper;
         }
 
         // CRUD (Create - Get All - Get By Id - Update - Delete)
@@ -26,19 +29,7 @@ namespace LibrarySystem.Controllers
                                         .AsNoTracking()
                                         .ToListAsync();
 
-            var response = new List<GetBookResponse>();
-
-            foreach (var book in books)
-            {
-                response.Add(new GetBookResponse
-                {
-                    BookId = book.Id,
-                    Title = book.Title,
-                    ISBN = book.ISBN,
-                    AuthorId = book.AuthorId,
-                    AuthorName = book.Author.Name
-                });
-            }
+            var response = _mapper.Map<List<Book>, List<GetBookResponse>>(books);
 
             return Ok(response);
         }
@@ -54,14 +45,7 @@ namespace LibrarySystem.Controllers
             if (book is null)
                 return NotFound($"Book with Id = {id} is not found.");
 
-            var response = new GetBookResponse
-            {
-                BookId = book.Id,
-                Title = book.Title,
-                ISBN = book.ISBN,
-                AuthorId = book.AuthorId,
-                AuthorName = book.Author.Name
-            };
+            var response = _mapper.Map<Book, GetBookResponse>(book);
 
             return Ok(response);
         }
@@ -109,6 +93,11 @@ namespace LibrarySystem.Controllers
                 return NotFound($"Book with Id = {id} is not found.");
 
             _dbContext.Books.Remove(book);
+
+            // Soft delete (Session 04 does this automatically through an interceptor):
+            // book.IsDeleted = true;
+            // _dbContext.Books.Update(book);
+
             await _dbContext.SaveChangesAsync();
 
             return NoContent();

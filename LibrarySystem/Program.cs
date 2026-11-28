@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using LibrarySystem.Data;
+using LibrarySystem.Extensions;
 
 namespace LibrarySystem
 {
@@ -12,29 +13,29 @@ namespace LibrarySystem
             // Add services to the container.
             // Inversion of Control (IoC) Dependency Injection
             builder.Services.AddControllers();
-            builder.Services.AddOpenApi();
-            builder.Services.AddEndpointsApiExplorer();
-            builder.Services.AddSwaggerGen();
 
-            builder.Services.AddDbContext<ApplicationDbContext>(options =>
-                options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultSqlConnection")));
+            builder.Services.AddServices(builder.Configuration);
 
             var app = builder.Build();
 
-            // Apply pending migrations automatically on startup
+            #region Session 02 - Migration & Seeding
+            // Automatic Migration + data seeding
             using (var scope = app.Services.CreateScope())
             {
-                var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+                var services = scope.ServiceProvider;
+                var logger = services.GetRequiredService<ILogger<Program>>();
                 try
                 {
-                    var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                    var dbContext = services.GetRequiredService<ApplicationDbContext>();
                     await dbContext.Database.MigrateAsync();
+                    await LibraryContextSeeding.SeedAsync(dbContext);
                 }
                 catch (Exception ex)
                 {
-                    logger.LogError(ex, "An error occurred while migrating the database.");
+                    logger.LogError(ex, "An error occurred while migrating / seeding the database.");
                 }
             }
+            #endregion
 
             // Configure the HTTP request pipeline.
             app.UseSwagger();

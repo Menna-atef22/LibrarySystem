@@ -1,0 +1,25 @@
+[
+  {
+    "Name": "Naguib Mahfouz",
+    "BirthDate": "1911-12-11T00:00:00",
+    "Books": [
+      { "Title": "Midaq Alley", "ISBN": "978-0385264761" },
+      { "Title": "Palace Walk", "ISBN": "978-0385264662" }
+    ]
+  },
+  {
+    "Name": "George Orwell",
+    "BirthDate": "1903-06-25T00:00:00",
+    "Books": [
+      { "Title": "1984", "ISBN": "978-0451524935" },
+      { "Title": "Animal Farm", "ISBN": "978-0451526342" }
+    ]
+  },
+  {
+    "Name": "Agatha Christie",
+    "BirthDate": "1890-09-15T00:00:00",
+    "Books": [
+      { "Title": "Murder on the Orient Express", "ISBN": "978-0062693662" }
+    ]
+  }
+]
